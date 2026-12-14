@@ -648,6 +648,18 @@ html.autoscrolling{scroll-behavior:auto}
   var form = document.getElementById("wishForm"),
       list = document.getElementById("wishList"),
       empty = document.getElementById("wishEmpty");
+
+  var UCAPAN_API = "https://script.google.com/macros/s/AKfycbzNsn5UU1yF-MExNY72tS88K9qA1hoY51otOdRN9za482IJbHH6uGoVZjxW76Tu402u/exec";
+  fetch(UCAPAN_API).then(function(r){return r.json();}).then(function(rows){
+    if(!rows || !rows.length) return;
+    rows.slice().reverse().forEach(function(row){
+      var div=document.createElement("div"); div.className="wish";
+      var b=document.createElement("b"); b.textContent=row.nama||"";
+      var p=document.createElement("p"); p.textContent=row.ucapan||"";
+      div.appendChild(b); div.appendChild(p); list.appendChild(div);
+    });
+    empty.style.display="none";
+  }).catch(function(){});
   form.addEventListener("submit", function(e){
     e.preventDefault();
     var name = document.getElementById("fName").value.trim();
@@ -660,6 +672,7 @@ html.autoscrolling{scroll-behavior:auto}
     list.insertBefore(div, list.firstChild);
     empty.style.display = "none";
     form.reset();
+    fetch(UCAPAN_API,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({nama:name,ucapan:msg,kehadiran:""})}).catch(function(){});
     div.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
