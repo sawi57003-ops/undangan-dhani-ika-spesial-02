@@ -49,8 +49,8 @@ h2.title{font-family:"Great Vibes",cursive;font-weight:400;font-size:2.9rem;colo
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.reveal{opacity:1;transform:none;transition:none}*{animation:none!important}}
 
 /* COVER */
-#cover{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:#efe7db;transition:transform .85s cubic-bezier(.22,1,.36,1),opacity .85s ease;will-change:transform}
-#cover.open{transform:translate3d(0,-100%,0);opacity:.4;pointer-events:none}
+#cover{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;background:#efe7db}
+#cover.open{display:none}
 .cover-col{position:relative;width:100%;max-width:480px;height:100dvh;overflow:hidden;background:var(--cream);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(138,95,69,.18)}
 .cover-photo{position:relative;flex:1 1 auto;min-height:0}
 .cover-photo img{width:100%;height:100%;object-fit:cover;object-position:center 18%}
@@ -144,7 +144,7 @@ h2.title{font-family:"Great Vibes",cursive;font-weight:400;font-size:2.9rem;colo
 footer{position:relative;padding:26px 30px 118px;text-align:center;background:var(--cream2);color:var(--muted);font-size:.85rem;font-weight:300}
 
 /* NAV & MUSIK */
-#bottomNav{position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50;width:min(452px,calc(100% - 22px));display:flex;justify-content:space-around;background:rgba(255,250,243,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:8px 6px;box-shadow:0 14px 34px rgba(138,95,69,.28);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+#bottomNav{position:fixed;left:50%;transform:translate(-50%,0);bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50;width:min(452px,calc(100% - 22px));display:flex;justify-content:space-around;background:rgba(255,250,243,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:8px 6px;box-shadow:0 14px 34px rgba(138,95,69,.28)}
 #bottomNav.show{transform:translate(-50%,0)}
 #bottomNav a{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;min-height:48px;justify-content:center;text-decoration:none;color:var(--muted);font-size:.72rem;letter-spacing:.04em;border-radius:999px;padding:4px 8px}
 #bottomNav a svg{width:20px;height:20px}
@@ -210,7 +210,7 @@ html.autoscrolling{scroll-behavior:auto}
       var el = document.getElementById(id);
       if (el) el.classList.add("show");
     });
-    setTimeout(function(){ cover.style.display = "none"; }, 950);
+    cover.style.display = "none";
     window.__onInvOpen.forEach(function(fn){ try { fn(); } catch(e){} });
   });
 })();
@@ -445,7 +445,6 @@ html.autoscrolling{scroll-behavior:auto}
 </button>
 <div id="ytWrap"><div id="ytPlayer"></div></div>
 
-<script async src="https://www.youtube.com/iframe_api"></script>
 <script>
 (function(){
   "use strict";
@@ -471,9 +470,20 @@ html.autoscrolling{scroll-behavior:auto}
     });
   }
   window.onYouTubeIframeAPIReady = initPlayer;
-  if (window.YT && window.YT.Player) initPlayer();
+  /* API YouTube baru dimuat setelah undangan dibuka, supaya tampilan
+     awal langsung muncul tanpa menunggu apa pun. */
+  var ytLoading = false;
+  function loadYT(){
+    if (window.YT && window.YT.Player) { initPlayer(); return; }
+    if (ytLoading) return;
+    ytLoading = true;
+    var s = document.createElement("script");
+    s.src = "https://www.youtube.com/iframe_api";
+    document.body.appendChild(s);
+  }
   function startMusic(){
     wantPlay = true;
+    loadYT();
     if (playerReady && player) {
       try {
         player.unMute(); player.setVolume(100);
@@ -483,7 +493,7 @@ html.autoscrolling{scroll-behavior:auto}
     }
   }
   musicBtn.addEventListener("click", function(){
-    if (!playerReady || !player) { wantPlay = true; return; }
+    if (!playerReady || !player) { startMusic(); return; }
     if (playing) { wantPlay = false; player.pauseVideo(); }
     else startMusic();
   });
@@ -507,9 +517,9 @@ html.autoscrolling{scroll-behavior:auto}
     if (!autoLast) { autoLast = ts; autoStartAt = ts; autoY = window.scrollY; }
     var dt = Math.min(ts - autoLast, 100);
     autoLast = ts;
-    var t = Math.min(1, (ts - autoStartAt) / 1200);
-    var ramp = t * t * (3 - 2 * t); /* easing lembut (smoothstep) saat mulai jalan */
-    autoY += AUTO_SPEED * (0.15 + 0.85 * ramp) * dt / 1000;
+    var t = Math.min(1, (ts - autoStartAt) / 350);
+    var ramp = t * t * (3 - 2 * t); /* easing singkat saat mulai jalan */
+    autoY += AUTO_SPEED * (0.55 + 0.45 * ramp) * dt / 1000;
     var max = maxScrollY();
     if (autoY >= max - 1) {
       window.scrollTo(0, max);
@@ -579,10 +589,10 @@ html.autoscrolling{scroll-behavior:auto}
   function onOpened(){
     opened = true;
     startMusic();
-    /* lagu jalan, lalu halaman scroll sendiri setelah sampul terbuka */
+    /* lagu jalan dan halaman langsung scroll sendiri, tanpa jeda */
     autoWanted = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setScrollBtn();
-    scheduleAutoScroll(1400);
+    startAutoScroll();
     observeReveals();
   }
   if (window.__invOpened) onOpened();
